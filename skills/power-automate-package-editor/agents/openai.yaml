@@ -1,0 +1,33 @@
+# Codex CLI / OpenAI-specific configuration for power-automate-package-editor
+# This file is safe to include — tools that don't understand it ignore it.
+# See: https://agentskills.io/specification (agent-specific extensions)
+
+policy:
+  # Allow Codex to auto-activate this skill when the user's prompt matches
+  # the description in SKILL.md (implicit invocation).
+  allow_implicit_invocation: true
+
+  # Tool dependencies — Codex checks these are available before activating.
+  # Our script requires only python3 (stdlib: json, zipfile, argparse, uuid).
+  # No network access needed. No pip packages. No bash.
+  # If python3 is missing, users can install via uv (https://docs.astral.sh/uv/).
+  requires:
+    - python3
+
+ui:
+  # Display name shown in Codex CLI's skill picker UI.
+  display_name: "Power Automate Package Editor"
+
+  # Category for the skill browser.
+  category: "power-platform"
+
+  # Tags for search/discovery.
+  tags:
+    - power-automate
+    - flow
+    - zip
+    - offline
+    - no-api
+    - wdl
+    - sharepoint
+    - migration

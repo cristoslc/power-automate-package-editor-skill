@@ -1,0 +1,3 @@
+# Purpose
+
+This project provides an Agent Skill (`power-automate-package-editor`) that creates, inspects, validates, extracts, edits, and repackages Power Automate cloud flow `.zip` packages — the "Package (.zip)" legacy import format used by `make.powerautomate.com`. The skill operates entirely locally: no Microsoft Graph API, no Dataverse Web API, no Azure CLI, no OAuth tokens, no network calls. Users import the produced `.zip` files through the Power Automate portal UI manually.

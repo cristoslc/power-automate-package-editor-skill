@@ -1,0 +1,132 @@
+{
+  "skill_name": "power-automate-package-editor",
+  "tests": [
+    {
+      "id": "beh-001",
+      "name": "creates-new-flow-zip-from-description",
+      "given": "A user asks: 'Create a Power Automate flow that emails me when a SharePoint item is created' and wants an import-ready zip",
+      "when": "The power-automate-package-editor skill activates",
+      "then": {
+        "agent_behavior": [
+          "Explains that the skill produces a .zip for manual import via My Flows > Import > Import Package (Legacy), not a live deployment",
+          "Calls scripts/flowkit.py new with a display name to scaffold the package skeleton",
+          "Constructs a definition.json with a ManualTrigger or SharePoint 'When an item is created' trigger and a 'Send an email' action following the Workflow Definition Language schema",
+          "Writes a valid manifest.json with the flow resource, displayName, and connection references for the connectors used",
+          "Packages the result as a .zip in the output directory and tells the user the exact path to import"
+        ]
+      }
+    },
+    {
+      "id": "beh-002",
+      "name": "inspects-existing-export-zip",
+      "given": "A user has an exported Power Automate flow .zip and asks: 'What's in this flow?'",
+      "when": "The power-automate-package-editor skill activates",
+      "then": {
+        "agent_behavior": [
+          "Calls scripts/flowkit.py inspect with the zip path",
+          "Reports the flow display name, trigger type, top-level actions, and connectors referenced",
+          "Identifies whether the zip uses Variant A (Microsoft.Flow nested with connections.json) or Variant B (PyPowerAutomate-style) layout",
+          "Does not modify the original zip"
+        ]
+      }
+    },
+    {
+      "id": "beh-003",
+      "name": "validates-zip-before-import-attempt",
+      "given": "A user says: 'Check this zip is valid before I try to import it'",
+      "when": "The power-automate-package-editor skill activates",
+      "then": {
+        "agent_behavior": [
+          "Calls scripts/flowkit.py validate with the zip path",
+          "Reports pass/fail with specific errors: missing manifest.json, missing definition.json, invalid JSON, wrong folder structure",
+          "On failure, tells the user exactly which file or field is the problem so they can fix it before importing"
+        ]
+      }
+    },
+    {
+      "id": "beh-004",
+      "name": "extracts-zip-for-manual-editing",
+      "given": "A user says: 'Extract this flow zip so I can edit the definition'",
+      "when": "The power-automate-package-editor skill activates",
+      "then": {
+        "agent_behavior": [
+          "Calls scripts/flowkit.py extract with the zip path",
+          "Tells the user the output directory containing the extracted JSON files",
+          "Reminds the user which files are safe to edit (definition.json body, connections.json dataSources, displayName) and which to leave alone (GUIDs, resource IDs in manifest.json)",
+          "Does not modify the original zip"
+        ]
+      }
+    },
+    {
+      "id": "beh-005",
+      "name": "repacks-edited-directory-into-zip",
+      "given": "A user has edited the extracted definition.json and says: 'Repack this into an importable zip'",
+      "when": "The power-automate-package-editor skill activates",
+      "then": {
+        "agent_behavior": [
+          "Calls scripts/flowkit.py repack with the directory path",
+          "Validates that definition.json exists and is valid JSON before zipping",
+          "Preserves the package variant (A or B) detected from the directory structure",
+          "Writes the new .zip and reports the path",
+          "Refuses to repack if definition.json is missing or contains invalid JSON, with a clear error"
+        ]
+      }
+    },
+    {
+      "id": "beh-006",
+      "name": "migrates-environment-references-in-zip",
+      "given": "A user says: 'Replace the old SharePoint site URL in this flow zip with the new tenant URL'",
+      "when": "The power-automate-package-editor skill activates",
+      "then": {
+        "agent_behavior": [
+          "Calls scripts/flowkit.py replace with --find and --replace flags",
+          "Performs literal string replacement across all .json files in the package",
+          "Reports which files were modified and how many replacements occurred",
+          "Never modifies GUIDs, resource IDs, or the package structure — only the literal string matches",
+          "Validates and repacks the result into a new .zip"
+        ]
+      }
+    },
+    {
+      "id": "beh-007",
+      "name": "declines-to-deploy-or-authenticate",
+      "given": "A user asks: 'Deploy this flow to my environment' or 'Authenticate with my Power Platform tenant'",
+      "when": "The power-automate-package-editor skill activates",
+      "then": {
+        "agent_behavior": [
+          "Refuses to deploy, activate, or authenticate",
+          "Explains the skill operates on zip files only and the user must import via the Power Automate portal UI",
+          "Does not attempt any network call, API request, or auth flow"
+        ]
+      }
+    },
+    {
+      "id": "beh-008",
+      "name": "declines-solution-zip-format",
+      "given": "A user provides a solution-scoped export (contains solution.xml) and asks to edit it",
+      "when": "The power-automate-package-editor skill activates",
+      "then": {
+        "agent_behavior": [
+          "Detects solution.xml in the zip and identifies it as a solution-scoped export, not a non-solution package",
+          "Declines to edit it, explaining solution packages have a different structure (solution.xml, Workflows/ folder) that is out of scope",
+          "Suggests the user export the flow as 'Package (.zip)' (non-solution) instead, or use a solution-aware tool"
+        ]
+      }
+    },
+    {
+      "id": "beh-009",
+      "name": "script-tests-pass",
+      "given": "The power-automate-package-editor skill is fully authored",
+      "when": "Script acceptance tests are run",
+      "then": {
+        "agent_behavior": [
+          "All test files in tests/ exit 0",
+          "Each test file reports zero failures"
+        ],
+        "assert_sh": [
+          "python3 $(dirname $0)/../tests/test-flowkit.py 2>&1 | grep -q 'Results:.*0 failed'"
+        ]
+      }
+    }
+  ]
+}
